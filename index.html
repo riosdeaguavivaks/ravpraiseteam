@@ -734,7 +734,7 @@ ravShowSetup=function(){if(session){ravModeUi();ravRoleDialog(true)}};
  const extra=root.querySelectorAll('#passwordFlow .field > label');if(extra[0])extra[0].textContent=t.email;if(extra[1])extra[1].textContent=t.newPass;if(extra[2])extra[2].textContent=t.confirm;
  const help=root.querySelector('#resetEmailArea p.small');if(help)help.textContent=t.resetHelp;
  set('.notice',t.notice);
- const single=document.getElementById('ravSingleLanguage');if(single){single.textContent=lang.toUpperCase();single.setAttribute('aria-label',lang==='es'?'Idioma: Español. Cambiar a inglés':'Language: English. Switch to Spanish')}if(typeof ravPrefs!=='undefined'){ravPrefs.language=lang;localStorage.setItem(ravPrefsKey,JSON.stringify(ravPrefs));}
+ const single=document.getElementById('ravSingleLanguage');if(single){single.textContent=lang==='es'?'EN':'ES';single.setAttribute('aria-label',lang==='es'?'Cambiar a inglés':'Switch to Spanish')}if(typeof ravPrefs!=='undefined'){ravPrefs.language=lang;localStorage.setItem(ravPrefsKey,JSON.stringify(ravPrefs));if(typeof ravApplyLanguage==='function')ravApplyLanguage();}
  }
  document.getElementById('ravSingleLanguage')?.addEventListener('click',()=>apply((localStorage.getItem('ravpt_login_language')||'es')==='es'?'en':'es'));
  apply(localStorage.getItem('ravpt_login_language')||'es');
@@ -1498,5 +1498,58 @@ let ravTeamProfile=null;
  if(session)void ravInitRoles();
 })();
 </script>
-</body></html>
 
+<script id="rav-language-consistency-20261130">
+(function(){
+ 'use strict';
+ const translations=[
+ ['Chat','Chat'],['Home','Inicio'],['Songs','Cantos'],['Live Setlist','Setlist en vivo'],
+ ['Account','Cuenta'],['Sign out','Cerrar sesión'],['Logout','Cerrar sesión'],
+ ['Previous song','Canto anterior'],['Next song','Canto siguiente'],
+ ['Back to leader','Volver al líder'],['Follow leader','Seguir al líder'],
+ ['Refresh','Actualizar'],['View','Ver'],['Select playlist','Seleccionar playlist'],
+ ['No songs in this setlist.','No hay cantos en este setlist.'],
+ ['Audiovisual — complete setlist','Audiovisual — setlist completo'],
+ ['Read-only song list for checking ProPresenter during rehearsal.','Lista de solo lectura para comparar con ProPresenter durante el ensayo.'],
+ ['No song available','Canto no disponible'],['Canto no disponible','Canto no disponible'],
+ ['Send','Enviar'],['Message','Mensaje'],['Type a message...','Escribe un mensaje...'],
+ ['Cancel','Cancelar'],['Save','Guardar'],['Delete','Eliminar'],['Close','Cerrar'],
+ ['Loading...','Cargando...'],['Connected','Conectado'],['Offline','Sin conexión'],
+ ['My account','Mi cuenta'],['Settings','Configuración'],['Back','Volver'],
+ ['New song','Nuevo canto'],['Song library','Biblioteca de cantos'],
+ ['Edit song','Editar canto'],['Add song','Agregar canto'],
+ ['Create playlist','Crear playlist'],['Edit playlist','Editar playlist'],
+ ['Forgot password','Olvidé mi contraseña'],['Set password','Establecer contraseña']
+ ];
+ const toEs=new Map(translations),toEn=new Map(translations.map(([en,es])=>[es,en]));
+ const originals=new WeakMap(),attrs=new WeakMap();
+ let applying=false;
+ function lang(){return (window.ravPrefs?.language||localStorage.getItem('ravpt_login_language')||'es')==='en'?'en':'es'}
+ function translate(s,language){const trimmed=s.trim();if(!trimmed)return s;const map=language==='es'?toEs:toEn;return map.has(trimmed)?s.replace(trimmed,map.get(trimmed)):s}
+ function apply(){
+  if(applying)return;applying=true;
+  try{const language=lang();document.documentElement.lang=language;
+   for(const root of [document.getElementById('app'),document.getElementById('ravFullStage'),document.getElementById('ravAddModal')]){
+    if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
+    while((node=walker.nextNode())){
+     const parent=node.parentElement;
+     if(!parent||parent.closest('script,style,textarea,option,.lyrics,.chords,.fs-content,.fs-chips,.song-title,[data-user-content],.rav-mixed,.bubble'))continue;
+     if(!originals.has(node))originals.set(node,node.nodeValue);
+     node.nodeValue=translate(originals.get(node),language);
+    }
+    root.querySelectorAll('[title],[aria-label],[placeholder]').forEach(el=>{
+     if(el.closest('.fs-content,.rav-mixed,[data-user-content]'))return;
+     if(!attrs.has(el)){const a={};for(const key of ['title','aria-label','placeholder'])if(el.hasAttribute(key))a[key]=el.getAttribute(key);attrs.set(el,a)}
+     for(const [key,value] of Object.entries(attrs.get(el)))el.setAttribute(key,translate(value,language));
+    });
+   }
+  }finally{applying=false}
+ }
+ const app=document.getElementById('app');
+ if(app)new MutationObserver(()=>{if(!applying)queueMicrotask(apply)}).observe(app,{childList:true,subtree:true});
+ document.getElementById('ravSingleLanguage')?.addEventListener('click',()=>queueMicrotask(apply));
+ document.querySelectorAll('[data-rav-role-lang]').forEach(el=>el.addEventListener('click',()=>queueMicrotask(apply)));
+ apply();
+})();
+</script>
+</body></html>
