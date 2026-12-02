@@ -1602,4 +1602,87 @@ let ravTeamProfile=null;
  apply();
 })();
 </script>
+<style id="rav-sync-all-style">
+#ravSyncAll{width:35px;height:35px;min-width:35px;padding:0;display:grid;place-items:center;border-radius:10px;border:1px solid #8caac9;background:#e5eef8;color:#244b72;font-size:19px;line-height:1;flex-shrink:0}
+#ravSyncAll:disabled{opacity:.55}#ravSyncAll.rav-sync-working span{display:inline-block;animation:ravSyncSpin .85s linear infinite}
+@keyframes ravSyncSpin{to{transform:rotate(360deg)}}
+#ravSyncAll.rav-sync-ok{border-color:#3b9879;color:#176d50}#ravSyncAll.rav-sync-error{border-color:#b34b55;color:#9c2536}
+@media(max-width:760px){.topright{gap:5px}#ravSyncAll{width:33px;height:33px;min-width:33px}}
+</style>
+<script id="rav-sync-all-devices-20261202">
+/* Sincronización compartida sin cambiar la canción/scroll del lector abierto. */
+(function(){
+ 'use strict';
+ const btn=document.createElement('button');btn.id='ravSyncAll';btn.type='button';btn.innerHTML='<span aria-hidden="true">⟳</span>';
+ btn.setAttribute('aria-label','Sincronizar todos los dispositivos / Sync all devices');
+ const top=document.querySelector('.topright');if(top)top.insertBefore(btn,top.querySelector('#logoutTop'));
+ let lastId=0,connected=false,ws=null,watchTimer=null,heartbeat=null,checking=false,refreshing=false,queue=false,seq=0;
+ const isEnglish=()=>typeof ravPrefs!=='undefined'&&ravPrefs?.language==='en';
+ const tip=()=>isEnglish()?'Sync all devices':'Sincronizar todos los dispositivos';
+ function status(kind,msg){btn.classList.remove('rav-sync-working','rav-sync-ok','rav-sync-error');if(kind)btn.classList.add('rav-sync-'+kind);btn.title=msg||tip();}
+ function active(){return typeof session!=='undefined'&&!!session?.access_token;}
+ async function currentToken(){return await token()}
+ async function pull(){
+  if(!active())return;
+  if(refreshing){queue=true;return}
+  // Evitar sobrescribir formularios de edición mientras se está escribiendo.
+  if(typeof editSongId!=='undefined'&&editSongId||typeof editPlaylistId!=='undefined'&&editPlaylistId){queue=true;return}
+  refreshing=true;
+  try{
+   const before=typeof ravPreviewSongId!=='undefined'?ravPreviewSongId:null;
+   const open=document.getElementById('ravFullStage')?.classList.contains('open');
+   const scroll=document.getElementById('ravFsScroll');const position=scroll?.scrollTop;
+   await refreshData();
+   // refreshData renderiza la página inferior; nunca reconstruir el lector aquí.
+   if(open&&scroll&&before===(typeof ravPreviewSongId!=='undefined'?ravPreviewSongId:null)&&position!=null)scroll.scrollTop=position;
+  }finally{refreshing=false;if(queue&&!(editSongId||editPlaylistId)){queue=false;setTimeout(()=>pull().catch(console.warn),150)}}
+ }
+ async function check(){
+  if(!active()||checking)return;
+  checking=true;
+  try{
+   const rows=await db('rav_sync_signals','GET','?select=id&order=id.desc&limit=1');
+   const newest=Number(rows?.[0]?.id||0);
+   if(!connected){lastId=newest;connected=true}
+   else if(newest>lastId){lastId=newest;await pull()}
+  }catch(e){console.warn('RAV sync signal:',e.message)}finally{checking=false}
+ }
+ function onSignal(payload){const id=Number(payload?.record?.id||payload?.new?.id||0);if(id&&id<=lastId)return;if(id)lastId=id;pull().catch(e=>console.warn('RAV sync pull:',e.message))}
+ function socketConnect(){
+  if(!active()||ws)return;
+  try{
+   const url=SUPABASE_URL.replace(/^http/,'ws').replace(/\/$/,'')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SUPABASE_ANON_KEY)+'&vsn=1.0.0';
+   ws=new WebSocket(url);
+   ws.onopen=async()=>{
+    try{const access=await currentToken();ws?.send(JSON.stringify({topic:'realtime:rav_sync_signals',event:'phx_join',payload:{config:{postgres_changes:[{event:'INSERT',schema:'public',table:'rav_sync_signals'}]},access_token:access},ref:String(++seq)}));}
+    catch(e){console.warn('RAV realtime auth:',e.message)}
+    heartbeat=setInterval(()=>{if(ws?.readyState===1)ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++seq)}))},25000);
+   };
+   ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='postgres_changes'&&m.payload?.data)onSignal(m.payload.data)}catch{}};
+   ws.onclose=()=>{ws=null;clearInterval(heartbeat);heartbeat=null};
+   ws.onerror=()=>{};
+  }catch(e){console.warn('RAV realtime:',e.message)}
+ }
+ async function manual(){
+  if(!active()||btn.disabled)return;
+  btn.disabled=true;status('working',isEnglish()?'Synchronizing…':'Sincronizando…');
+  try{
+   await pull();
+   // Un INSERT protegido por RLS envía la señal a todos los clientes conectados.
+   const result=await db('rav_sync_signals','POST','?select=id',{requested_by:session.user.id});
+   if(result?.[0]?.id)lastId=Math.max(lastId,Number(result[0].id));
+   status('ok',isEnglish()?'All devices notified':'Se notificó a los demás dispositivos');
+  }catch(e){status('error',isEnglish()?'Sync failed: '+e.message:'Error al sincronizar: '+e.message);alert((isEnglish()?'Synchronization failed: ':'No se pudo sincronizar: ')+e.message+'\n'+(isEnglish()?'Run the supplied SQL in Supabase.':'Ejecuta el SQL adjunto en Supabase.'))}
+  finally{btn.disabled=false;setTimeout(()=>status(null,tip()),3500)}
+ }
+ btn.addEventListener('click',manual);
+ function start(){if(!active())return;status(null,tip());check().catch(console.warn);socketConnect();if(!watchTimer)watchTimer=setInterval(()=>{if(!active())return;check().catch(console.warn);if(!ws)socketConnect();if(queue&&!editSongId&&!editPlaylistId){queue=false;pull().catch(console.warn)}},10000)}
+ function stop(){clearInterval(watchTimer);watchTimer=null;clearInterval(heartbeat);heartbeat=null;if(ws){ws.close();ws=null}connected=false;lastId=0;queue=false;status(null,tip())}
+ const oldShow=showApp;showApp=function(){oldShow();start()};
+ const oldLogout=logout;logout=function(){stop();oldLogout()};
+ if(active())start();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active()){check().catch(console.warn);if(!ws)socketConnect()}});
+ window.addEventListener('focus',()=>{if(active())check().catch(console.warn)});
+})();
+</script>
 </body></html>
