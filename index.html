@@ -1440,11 +1440,11 @@ let ravTeamProfile=null;
     // Reconciliar mensajes recientes, incluidos los borrados en otro dispositivo.
     const ids=new Set(rows.map(m=>String(m.id)));
     const floor=rows.length?Math.min(...rows.map(m=>Number(m.id))):0;
-    messages=messages.filter(m=>Number(m.id)<floor||ids.has(String(m.id)));
+    messages=rows.length?messages.filter(m=>Number(m.id)<floor||ids.has(String(m.id))):[];
    }
    merge(rows);if(!older&&rows.length)cursor=Math.max(cursor,...rows.map(m=>Number(m.id)));initialized=true;lastError='';
    if(first&&!localStorage.getItem(ownReadKey())){readId=messages.length?Number(messages[messages.length-1].id):0;localStorage.setItem(ownReadKey(),String(readId));}
-   if(rows.length||first)draw(!first,older);else status();badges();
+   draw(!first,older);
   }catch(e){if(epoch===generation&&current(uid)){lastError=errorText(e);status();}}
   finally{if(epoch===generation){fetching=false;olderBusy=false;}}
  }
@@ -1522,13 +1522,28 @@ let ravTeamProfile=null;
  const oldLogout=logout;
  logout=function(){generation++;ravTeamProfile=null;profileUser=null;profilePromise=null;profileSaving=false;profileRequired=false;resetChat();id('ravProfileDialog')?.setAttribute('hidden','');document.body.classList.remove('rav-chat-view');return oldLogout.apply(this,arguments);};
  renderChat=function(){
-  return '<section class="panel rav-chat-panel"><div class="row"><h2>'+text('Chat de RAV','RAV team chat')+'</h2><button class="btn secondary sm" id="ravChatBack">'+text('Volver al setlist','Back to setlist')+'</button></div><div class="rav-chat-meta"><span data-user-content>'+esc(fullName())+'</span><button class="btn outline sm" id="ravChatProfile">'+text('Editar mi nombre','Edit my name')+'</button></div><p class="small muted" id="ravChatStatus" role="status"></p><div class="actions"><button class="btn secondary sm" id="ravChatOlder" hidden>'+text('Ver mensajes anteriores','Load older messages')+'</button><button class="btn outline sm" id="ravChatRetry">'+text('Reintentar','Retry')+'</button><button class="btn secondary sm" id="ravChatNew" hidden>'+text('Ver mensajes nuevos','View new messages')+'</button></div><div class="chatlog" id="chatlog" aria-label="'+text('Mensajes del equipo','Team messages')+'"></div><form id="ravChatCompose"><div class="field"><label for="chatInput">'+text('Mensaje','Message')+'</label><textarea id="chatInput" maxlength="2000" required placeholder="'+text('Escribe un mensaje…','Write a message…')+'">'+esc(draft)+'</textarea></div><button class="btn" id="sendChat" type="submit" '+(sending?'disabled':'')+'>'+text('Enviar','Send')+'</button></form></section>';
+  return '<section class="panel rav-chat-panel"><div class="row"><h2>'+text('Chat de RAV','RAV team chat')+'</h2><div class="actions">'+(role==='leader'?'<button class="btn danger sm" type="button" id="ravChatClear">🗑 '+text('Limpiar chat','Clear chat')+'</button>':'')+'<button class="btn secondary sm" id="ravChatBack">'+text('Volver al setlist','Back to setlist')+'</button></div></div><div class="rav-chat-meta"><span data-user-content>'+esc(fullName())+'</span><button class="btn outline sm" id="ravChatProfile">'+text('Editar mi nombre','Edit my name')+'</button></div><p class="small muted" id="ravChatStatus" role="status"></p><div class="actions"><button class="btn secondary sm" id="ravChatOlder" hidden>'+text('Ver mensajes anteriores','Load older messages')+'</button><button class="btn outline sm" id="ravChatRetry">'+text('Reintentar','Retry')+'</button><button class="btn secondary sm" id="ravChatNew" hidden>'+text('Ver mensajes nuevos','View new messages')+'</button></div><div class="chatlog" id="chatlog" aria-label="'+text('Mensajes del equipo','Team messages')+'"></div><form id="ravChatCompose"><div class="field"><label for="chatInput">'+text('Mensaje','Message')+'</label><textarea id="chatInput" maxlength="2000" required placeholder="'+text('Escribe un mensaje…','Write a message…')+'">'+esc(draft)+'</textarea></div><button class="btn" id="sendChat" type="submit" '+(sending?'disabled':'')+'>'+text('Enviar','Send')+'</button></form></section>';
  };
  window.ravBindChatPage=function(){
   ensureOwner();id('ravChatCompose').onsubmit=submitMessage;
   id('chatInput').oninput=e=>{draft=e.target.value;};
   id('chatInput').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();void submitMessage();}};
   id('ravChatBack').onclick=()=>switchTab('stage');
+  const clearButton=id('ravChatClear');
+  if(clearButton)clearButton.onclick=async()=>{
+   if(role!=='leader'||!session)return;
+   if(!confirm(text('¿Quieres borrar TODOS los mensajes del chat para TODOS los usuarios? Esta acción no se puede deshacer.','Delete ALL chat messages for EVERYONE? This cannot be undone.')))return;
+   if(!confirm(text('Última confirmación: ¿vaciar completamente el chat?','Final confirmation: permanently clear the entire chat?')))return;
+   clearButton.disabled=true;
+   try{
+    const count=await rpc('rav_clear_chat',{});
+    messages=[];cursor=0;hasOlder=false;readId=0;
+    localStorage.removeItem(ownReadKey());
+    draw(false);
+    alert(text('Chat limpiado. Mensajes borrados: ','Chat cleared. Messages deleted: ')+String(count??0));
+   }catch(e){alert(text('No se pudo limpiar el chat: ','Could not clear chat: ')+e.message)}
+   finally{if(clearButton.isConnected)clearButton.disabled=false;}
+  };
   id('ravChatProfile').onclick=()=>profileDialog(false);
   id('ravChatRetry').onclick=()=>{void fetchMessages();};id('ravChatOlder').onclick=()=>{void fetchMessages(true);};
   id('ravChatNew').onclick=()=>{const el=id('chatlog');el.scrollTop=el.scrollHeight;markRead();id('ravChatNew').hidden=true;};
