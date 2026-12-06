@@ -1971,4 +1971,19 @@ const make=(edge,ref)=>{const b=document.createElement('button');b.type='button'
 make('top',scroll);make('bottom',null);
 for(const [id,icon,label] of [['ravFsPrev','←','Previous song'],['ravFsNext','→','Next song']]){const b=document.getElementById(id);b.textContent=icon;b.title=label;b.setAttribute('aria-label',label);}
 })();
+</script><script id="rav-online-search-v11">
+(()=>{
+const keys=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B','Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','Abm','Am','Bbm','Bm'];
+function openSearch(query){
+ const dialog=document.createElement('dialog');dialog.style.cssText='width:min(480px,92vw);max-height:90dvh;overflow:auto;background:#151b26;color:white;border:1px solid #526079;border-radius:16px;padding:20px;box-sizing:border-box';
+ dialog.innerHTML=`<form style="display:grid;gap:12px"><h2>Search Song Online</h2><label>Song title<input name="title" required></label><label>Artist<input name="artist" required></label><label>Search options<select name="mode"><option value="lyrics">Lyrics only</option><option value="chords" selected>Lyrics and chords</option><option value="all">All available versions</option></select></label><label data-key>Preferred key<select name="key"><option value="">Any key</option>${keys.map(k=>`<option>${k}</option>`).join('')}</select></label><button class="btn" type="submit">Search online</button>${canEdit()?'<button class="btn secondary" type="button" data-manual>Add manually</button>':''}<button class="btn secondary" type="button" data-close>Cancel</button><p class="muted small">Search opens in your browser. Review the source before adding a song.</p></form>`;
+ const f=dialog.querySelector('form'), fields=f.elements;fields.title.value=query;fields.mode.onchange=()=>{dialog.querySelector('[data-key]').hidden=fields.mode.value==='lyrics';};
+ f.onsubmit=e=>{e.preventDefault();const title=fields.title.value.trim(),artist=fields.artist.value.trim();if(!title||!artist)return;const mode=fields.mode.value;const terms=mode==='lyrics'?'(lyrics OR letra)':mode==='chords'?'(chords OR acordes)':'(lyrics OR letra OR chords OR acordes)';const key=mode!=='lyrics'&&fields.key.value?' '+fields.key.value+' (key OR tono)':'';window.open('https://www.google.com/search?q='+encodeURIComponent('"'+title+'" "'+artist+'" '+terms+key),'_blank','noopener,noreferrer');};
+ dialog.querySelector('[data-close]').onclick=()=>dialog.close();const manual=dialog.querySelector('[data-manual]');if(manual)manual.onclick=()=>{if(!canEdit())return;const title=fields.title.value,artist=fields.artist.value;dialog.close();editSongId='';tab='songs';render();if($('songTitle'))$('songTitle').value=title;if($('songAuthor'))$('songAuthor').value=artist;};
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+}
+function attach(id,resultId){const input=document.getElementById(id),result=document.getElementById(resultId);if(!input||!result||input.dataset.ravOnlineBound)return;input.dataset.ravOnlineBound='1';const update=()=>{const q=input.value.trim();const matches=songs.some(s=>(s.title+' '+s.author).toLowerCase().includes(q.toLowerCase()));result.querySelector('[data-rav-online-offer]')?.remove();if(!q||matches)return;const box=document.createElement('div');box.dataset.ravOnlineOffer='1';box.className='card';box.style.marginTop='10px';box.innerHTML='<p>No songs found. Would you like to search online?</p><button type="button" class="btn">Search online</button>';box.querySelector('button').onclick=()=>openSearch(q);result.append(box);};input.addEventListener('input',update);update();}
+const prior=bindPage;bindPage=function(){prior.apply(this,arguments);attach('songSearch','songResults');attach('avSongSearch','avSongResults');};
+attach('songSearch','songResults');attach('avSongSearch','avSongResults');
+})();
 </script></body></html>
