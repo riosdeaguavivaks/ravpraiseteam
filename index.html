@@ -284,7 +284,7 @@ body{background:linear-gradient(135deg,#e8f1ff 0%,#f4f7fc 48%,#dfeafa 100%);colo
 <div id="ravSetup" role="dialog" aria-modal="true" aria-labelledby="setupTitle"><div class="setup-card"><h2 id="setupTitle">Choose your screen mode</h2><p id="setupIntro">Choose how this device will display the live setlist.</p><div class="choices"><label class="choice"><input type="radio" name="ravMode" value="follow" checked> <b id="setupFollow">Follow the leader</b><small id="setupFollowHelp">The leader selects songs and sections for this screen.</small></label><label class="choice"><input type="radio" name="ravMode" value="local"> <b id="setupLocal">Control my screen</b><small id="setupLocalHelp">Browse songs and sections on this device without changing anyone else's screen.</small></label></div><h3 id="setupLanguage">Language on this device</h3><div class="langs"><label><input type="radio" name="ravLang" value="en"> EN · English</label><label><input type="radio" name="ravLang" value="es" checked> ES · Español</label></div><button class="setup-continue" id="ravSetupContinue">Continue</button><p id="setupNote" style="font-size:12px">These preferences apply only to this device. They do not change the leader's permissions or other devices.</p></div></div>
 <div id="auth" class="auth"><div class="auth-card"><div id="ravLoginLanguage" aria-label="Idioma / Language"><button type="button" id="ravSingleLanguage" aria-label="Cambiar idioma / Change language">ES</button></div><img class="official-logo" src="./logo.png?v=20261203" alt="Logo oficial RAV Praise Team"><h1>RAV <span style="color:#e9b967">Praise Team</span></h1><p class="muted">Private access · RIOS DE AGUA VIVA</p><div class="field"><label>Correo electrónico</label><input id="email" type="email" autocomplete="username" placeholder="tu@correo.com"></div><div class="field"><label>Contraseña</label><input id="password" type="password" autocomplete="current-password" placeholder="Contraseña"></div><button class="btn" id="loginBtn">Iniciar sesión</button><button class="btn secondary" id="forgotPasswordBtn" type="button" style="margin-top:10px">Olvidé mi contraseña / Forgot password</button><div id="passwordFlow" class="hidden" style="margin-top:16px;border-top:1px solid #5277a3;padding-top:15px"><p id="passwordFlowTitle" style="font-weight:700;text-align:left">Establecer contraseña / Set password</p><div id="resetEmailArea" class="hidden"><p class="small">Introduce tu correo y te enviaremos un enlace seguro.</p><div class="field"><label>Correo electrónico / Email</label><input id="resetEmail" type="email" autocomplete="email"></div><button class="btn" id="sendResetBtn" type="button">Enviar enlace / Send link</button></div><div id="newPasswordArea" class="hidden"><div class="field"><label>Nueva contraseña / New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8"></div><div class="field"><label>Confirmar contraseña / Confirm password</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8"></div><button class="btn" id="saveNewPasswordBtn" type="button">Guardar contraseña / Save password</button></div><button class="btn outline" id="cancelPasswordFlow" type="button" style="margin-top:10px">Volver / Back</button><p id="passwordFlowMessage" class="small" role="status" aria-live="polite"></p></div><p id="authError" class="warning small"></p><div class="notice">Acceso exclusivo para integrantes autorizados. Los datos compartidos se consultan en Supabase.</div></div></div>
 <div id="app" class="shell hidden"><aside class="sidebar"><div class="brand"><div class="brand-logo-wrap"><img class="brand-logo" src="logo.png?v=20261203" alt="Logo oficial RAV Praise Team" onerror="this.onerror=null;this.src=document.querySelector('.official-logo').src"></div><div>RAV <span>Praise Team</span></div><small>RÍOS DE AGUA VIVA</small></div><button class="nav active" data-tab="home">⌂ &nbsp; Home</button><button class="nav" data-tab="songs">♫ &nbsp; Songs</button><button class="nav" data-tab="setlists">▤ &nbsp; Playlists</button><button class="nav" data-tab="stage">▣ &nbsp; Live Setlist</button><button class="nav" data-tab="chat">☏ &nbsp; Chat</button><button class="nav nav-bottom" data-tab="account">◉ &nbsp; Account</button></aside><main class="main"><div class="top"><h1 id="pageTitle">Home</h1><div class="topright"><span id="roleBadge" class="pill">Monitor</span><button id="logoutTop" class="btn secondary sm">Sign out</button></div></div><div id="page"></div></main><nav class="mobile-nav"><button data-tab="home">Home</button><button data-tab="songs">Songs</button><button data-tab="setlists">Playlists</button><button data-tab="stage">Setlist</button><button data-tab="chat">Chat</button><button data-tab="account">Account</button></nav></div>
-<div id="ravFullStage" role="dialog" aria-label="Lectura continua de cantos" style="--rav-font:32px"><div class="fs-header"><button type="button" id="ravMusicianLogout" title="Cerrar sesión / Sign out" aria-label="Cerrar sesión / Sign out">↪ <span>Salir</span></button><span id="ravFsSong"></span><button class="btn secondary sm" id="ravFsClose">✕ Salir</button></div><nav class="fs-chips" id="ravFsChips" aria-label="Secciones del canto"></nav><div class="fs-content" id="ravFsScroll" tabindex="0" aria-label="Letra y acordes"></div><div class="fs-controls"><button class="btn secondary" id="ravFsPrev">← Canto anterior</button><button class="btn secondary hidden" id="ravFsBackLive" type="button">↺ Volver al Líder</button><div class="fs-size"><button class="btn secondary" id="ravFsSmaller" aria-label="Reducir letra">−</button><span id="ravFsSizeLabel" class="small">1.0×</span><button class="btn secondary" id="ravFsLarger" aria-label="Aumentar letra">+</button></div><button class="btn secondary" id="ravFsNext">Canto siguiente →</button></div></div>
+<div id="ravFullStage" role="dialog" aria-label="Lectura continua de cantos" style="--rav-font:32px"><div class="fs-header"><button type="button" id="ravMusicianLogout" title="Cerrar sesión / Sign out" aria-label="Cerrar sesión / Sign out">↪ <span>Salir</span></button><span id="ravFsSong"></span><button class="btn secondary sm" id="ravFsClose">✕ Salir</button></div><nav class="fs-chips" id="ravFsChips" aria-label="Secciones del canto"></nav><div class="fs-content" id="ravFsScroll" tabindex="0" aria-label="Letra y acordes"></div><div class="fs-controls"><button class="btn secondary" id="ravFsPrev">← Previous song</button><button class="btn secondary hidden" id="ravFsBackLive" type="button">↺ Volver al Líder</button><div class="fs-size"><button class="btn secondary" id="ravFsSmaller" aria-label="Reducir letra">−</button><span id="ravFsSizeLabel" class="small">1.0×</span><button class="btn secondary" id="ravFsLarger" aria-label="Aumentar letra">+</button></div><button class="btn secondary" id="ravFsNext">Next song →</button></div></div>
 <div id="ravTrashModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ravTrashHeading" style="position:fixed;inset:0;z-index:13000;background:#07152be8;display:grid;place-items:center;padding:14px"><div class="panel" style="width:min(700px,100%);max-height:88dvh;overflow:auto"><div class="row"><h2 id="ravTrashHeading">🗑 Papelera de cantos</h2><button class="btn secondary sm" id="ravTrashClose" type="button">✕ Cerrar</button></div><p class="muted small" id="ravTrashHint">Los cantos de la papelera pueden restaurarse. Solo Control puede eliminarlos o recuperarlos.</p><div id="ravTrashItems" class="stack"><p class="muted">Cargando...</p></div></div></div>
 <script>
 'use strict';
@@ -509,7 +509,7 @@ function updateRavFullStage(scrollTop=true){const {song,items,index}=ravFullCurr
 const sections=song.sections||[];
 const readerSection=ravPreviewSongId!==null?ravPreviewSection:activeSection;
 $('ravFsChips').innerHTML=sections.map((part,i)=>`<button class="fs-chip ${i===readerSection?'current':''}" style="--chip:${esc(ravSectionColor(part))}" data-fs-section="${i}" title="${esc(part.type||'Sección')}" aria-label="Ir a ${esc(part.type||'Sección')}">${esc((part.type||'S'+(i+1)).replace(/Estrofa/i,'V').replace(/Verso/i,'V').replace(/Coro/i,'C').replace(/Puente/i,'P').replace(/Intro/i,'IN').slice(0,4))}</button>`).join('');
-$('ravFsScroll').innerHTML=sections.map((part,i)=>`<section class="fs-block" id="ravReaderSection${i}"><div class="fs-section" style="color:${esc(ravSectionColor(part))}">${esc(part.type||'Sección')}</div>${part.chords?`<div class="fs-chords">${esc(transpose(part.chords,song.key,stageKey))}</div>`:''}${!part.chords&&String(part.lyrics||'').split('\n').some(ravIsChordLine)?ravMixedHtml(part.lyrics,song.key,stageKey):`<div class="fs-lyrics">${esc(part.lyrics||'Instrumental')}</div>`}</section>`).join('');
+$('ravFsScroll').innerHTML=sections.map((part,i)=>`<section class="fs-block" id="ravReaderSection${i}"><div class="fs-section" style="color:${esc(ravSectionColor(part))}">${esc(part.type||'Sección')}</div>${part.chords?`<div class="fs-chords">${esc(transpose(part.chords,song.key,stageKey))}</div>`:''}${!part.chords&&String(part.lyrics||'').split('\n').some(ravReaderChordLine)?ravReaderMixedHtml(part.lyrics,song.key,stageKey):`<div class="fs-lyrics">${esc(part.lyrics||'Instrumental')}</div>`}</section>`).join('');
 $('ravFsPrev').disabled=index===0;$('ravFsNext').disabled=index>=items.length-1;$('ravFsBackLive').classList.toggle('hidden',!ravLiveFollowing()||!ravPreviewSongId);
 document.querySelectorAll('[data-fs-section]').forEach(btn=>btn.onclick=()=>{if(role==='leader'&&canEdit()&&ravPreviewSongId!==null){const p=playlists.find(x=>String(x.id)===String(activePlaylist));if(p?.items?.some(x=>String(x.songId)===String(ravPreviewSongId))){activeSong=ravPreviewSongId;ravPreviewSongId=null;}}if(ravPreviewSongId!==null)ravPreviewSection=Number(btn.dataset.fsSection);else if(ravLiveFollowing())return;else {activeSection=Number(btn.dataset.fsSection);if(role==='leader'&&canEdit())ravLivePublish();}document.querySelectorAll('.fs-chip').forEach(b=>b.classList.toggle('current',b===btn));$('ravReaderSection'+(ravPreviewSongId!==null?ravPreviewSection:activeSection))?.scrollIntoView({behavior:'smooth',block:'start'})});
 if(scrollTop)$('ravFsScroll').scrollTop=0;
@@ -1841,5 +1841,90 @@ let ravTeamProfile=null;
   const el=document.getElementById(id);if(el)observer.observe(el,{subtree:true,childList:true,characterData:true});
  }
  apply();
+})();
+</script><style id="rav-reader-wrap-v7">
+#ravFullStage .fs-content{overflow-x:hidden!important;overflow-y:auto!important;min-height:0!important;touch-action:pan-y;scroll-behavior:auto}
+#ravFullStage .fs-block,#ravFullStage .rav-mixed{width:100%;min-width:0;max-width:100%;overflow-x:hidden!important}
+#ravFullStage .rav-mixed .rav-lyric-line,#ravFullStage .rav-mixed .rav-chord-line{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1em;line-height:1.35;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-ligatures:none;font-weight:400}
+#ravFullStage .rav-mixed .rav-chord-line{color:#ffd84d; font-weight:700}
+#ravFullStage .rav-mixed .rav-lyric-line{color:#f2f2f2}
+#ravFullStage .fs-lyrics,#ravFullStage .fs-chords{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+#ravFullStage .fs-controls{flex-shrink:0;min-width:0;max-width:100%;flex-wrap:wrap!important}
+#ravFullStage .fs-header{flex-shrink:0;min-width:0}
+</style><script id="rav-reader-wrap-script-v7">
+function ravReaderChordLine(line){
+ const t=String(line||'').trim();
+ if(!t)return false;
+ const cleaned=t.replace(/[|–—-]/g,' ').replace(/\(([^()]+)\)/g,'$1');
+ return ravIsChordLine(cleaned);
+}
+function ravReaderMixedHtml(raw,originalKey,targetKey){
+ const lines=String(raw||'').replace(/\r\n?/g,'\n').split('\n');
+ const data=lines.map(line=>({kind:!line.trim()?'blank':ravReaderChordLine(line)?'chord':'lyric',text:line.replace(/\t/g,'    ')}));
+ for(const item of data)if(item.kind==='chord'){
+  // Keep each chord at its original column, even if transposition changes its length.
+  let out='',cursor=0;
+  for(const m of item.text.matchAll(/\S+/g)){
+   out+=' '.repeat(Math.max(0,m.index-cursor))+transpose(m[0],originalKey,targetKey);
+   cursor=out.length;
+  }
+  item.text=out;
+ }
+ return '<div class="rav-mixed" data-rav-reader-lines="'+esc(JSON.stringify(data))+'">'+data.map(x=>x.kind==='blank'?'<div class="rav-blank"></div>':'<div class="rav-'+(x.kind==='chord'?'chord':'lyric')+'-line">'+esc(x.text)+'</div>').join('')+'</div>';
+}
+(function(){
+ const stage=document.getElementById('ravFullStage'), scroll=document.getElementById('ravFsScroll');
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const el=(kind,text)=>{const d=document.createElement('div');d.className='rav-'+kind+'-line';d.textContent=text;return d};
+ function wrapPair(chord,lyric,cols){
+  const result=[];let start=0;const length=Math.max(chord.length,lyric.length);
+  const tokens=[...chord.matchAll(/\S+/g)];
+  while(start<length){
+   let end=Math.min(length,start+cols);
+   if(end<lyric.length&&/\S/.test(lyric[end-1]||'')&&/\S/.test(lyric[end]||'')){
+    const space=lyric.lastIndexOf(' ',end-1);if(space>=start+Math.floor(cols*.35))end=space+1;
+   }
+   const crossing=tokens.find(t=>t.index<end&&t.index+t[0].length>end);
+   if(crossing&&crossing.index>start)end=crossing.index;
+   if(end<=start)end=Math.min(length,start+cols);
+   const c=chord.slice(start,end).trimEnd(),l=lyric.slice(start,end).trimEnd();
+   if(c.trim())result.push(el('chord',c));
+   if(l.trim())result.push(el('lyric',l));
+   start=end;
+  }
+  return result;
+ }
+ function layout(){
+  if(!stage.classList.contains('open')&&!document.body.classList.contains('rav-monitor-kiosk'))return;
+  for(const block of scroll.querySelectorAll('[data-rav-reader-lines]')){
+   const s=getComputedStyle(block);ctx.font='400 '+s.fontSize+' ui-monospace, SFMono-Regular, Consolas, monospace';
+   const width=block.clientWidth;if(!width)continue;
+   const cols=Math.max(4,Math.floor((width-2)/ctx.measureText('M').width));
+   if(block.dataset.ravColumns===String(cols))continue;
+   let lines;try{lines=JSON.parse(block.dataset.ravReaderLines)}catch(e){continue}
+   const fragment=document.createDocumentFragment();
+   for(let i=0;i<lines.length;i++){
+    const a=lines[i],b=lines[i+1];
+    if(a.kind==='blank'){const d=document.createElement('div');d.className='rav-blank';fragment.append(d);continue;}
+    if(a.kind==='chord'&&b?.kind==='lyric'){fragment.append(...wrapPair(a.text,b.text,cols));i++;}
+    else if(a.kind==='chord')fragment.append(...wrapPair(a.text,'',cols));
+    else fragment.append(el('lyric',a.text));
+   }
+   block.dataset.ravColumns=String(cols);block.replaceChildren(fragment);
+  }
+ }
+ let pending=false;
+ function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;layout()})}
+ new MutationObserver(schedule).observe(scroll,{childList:true,subtree:true});
+ new MutationObserver(schedule).observe(stage,{attributes:true,attributeFilter:['style','class']});
+ if(window.ResizeObserver)new ResizeObserver(schedule).observe(scroll);
+ window.addEventListener('resize',schedule);schedule();
+ function setSize(size){ravFontSize=Math.max(20,Math.min(76,Math.round(size)));localStorage.setItem('ravReaderFontSize',ravFontSize);stage.style.setProperty('--rav-font',ravFontSize+'px');document.getElementById('ravFsSizeLabel').textContent=(ravFontSize/32).toFixed(2).replace(/0$/,'')+'×';layout()}
+ const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ let pinch=null;
+ scroll.addEventListener('touchstart',e=>{if(e.touches.length===2){if(e.cancelable)e.preventDefault();pinch={distance:distance(e.touches),size:ravFontSize}}},{passive:false});
+ scroll.addEventListener('touchmove',e=>{if(e.touches.length===2){if(e.cancelable)e.preventDefault();if(!pinch)pinch={distance:distance(e.touches),size:ravFontSize};if(pinch.distance>0)setSize(pinch.size*distance(e.touches)/pinch.distance)}},{passive:false});
+ for(const type of ['touchend','touchcancel'])scroll.addEventListener(type,()=>{pinch=null},{passive:true});
+ for(const type of ['gesturestart','gesturechange','gestureend'])scroll.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 })();
 </script></body></html>

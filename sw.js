@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='rav-praise-pwa-shell-v6-20261205';
+const CACHE='rav-praise-pwa-shell-v7-20261205';
 const ASSETS=['./manifest.webmanifest','./logo.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 const PATHS=new Set(ASSETS.map(p=>new URL(p,self.registration.scope).pathname));
 self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})));await self.skipWaiting()})())});
