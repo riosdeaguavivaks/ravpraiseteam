@@ -700,7 +700,7 @@ ravLiveSetupButton.addEventListener('click',()=>{ravLiveLast='';ravLivePoll();re
 #ravRoleDialog .role-btn:disabled{opacity:.4}#ravRoleDialog .role-btn small{display:block;font-weight:400;margin-top:5px;color:#d5e3f3}
 #ravRoleMessage{min-height:20px;color:#ffd5ab}#ravTimeoutNotice{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99996;display:none;background:#5b311d;color:#fff;padding:13px;border-radius:12px;box-shadow:0 8px 25px #0006;max-width:90vw}
 </style>
-<div id="ravRoleDialog" role="dialog" aria-modal="true" aria-labelledby="ravRoleTitle"><div class="role-box"><div class="actions" style="justify-content:flex-end;margin-bottom:12px"><button type="button" class="btn secondary sm" data-rav-role-lang="es">Español</button><button type="button" class="btn secondary sm" data-rav-role-lang="en">English</button></div><h2 id="ravRoleTitle">Selecciona tu modo</h2><p id="ravRoleIntro">Elige cómo deseas usar RAV Praise Team.</p><button type="button" class="role-btn" data-rav-role="leader">Líder<small>Editar cantos, playlists y controlar el setlist · máximo 2</small></button><button type="button" class="role-btn" data-rav-role="monitor">Monitor<small>Seguir el setlist en vivo sin editar</small></button><button type="button" class="role-btn" data-rav-role="audiovisual">Audiovisual<small>Biblioteca completa y setlist · solo lectura</small></button><p id="ravRoleMessage" aria-live="polite"></p><button type="button" class="btn secondary" id="ravRoleSignout">Cerrar sesión</button></div></div>
+<div id="ravRoleDialog" role="dialog" aria-modal="true" aria-labelledby="ravRoleTitle"><div class="role-box"><div class="actions" style="justify-content:flex-end;margin-bottom:12px"><button type="button" class="btn secondary sm" data-rav-role-lang="es">Español</button><button type="button" class="btn secondary sm" data-rav-role-lang="en">English</button></div><h2 id="ravRoleTitle">Selecciona tu modo</h2><p id="ravRoleIntro">Elige cómo deseas usar RAV Praise Team.</p><button type="button" class="role-btn" data-rav-role="leader">Líder<small>Editar cantos, playlists y controlar el setlist · maximum 4</small></button><button type="button" class="role-btn" data-rav-role="monitor">Monitor<small>Seguir el setlist en vivo sin editar</small></button><button type="button" class="role-btn" data-rav-role="audiovisual">Audiovisual<small>Biblioteca completa y setlist · solo lectura</small></button><p id="ravRoleMessage" aria-live="polite"></p><button type="button" class="btn secondary" id="ravRoleSignout">Cerrar sesión</button></div></div>
 <div id="ravTimeoutNotice" role="status" aria-live="polite"></div>
 <script id="rav-secure-modes-20261119">
 /* RAV secure modes. Backend RLS remains the source of truth. */
@@ -712,7 +712,7 @@ function ravModeUi(){
  const en=ravPrefs.language==='en';
  document.getElementById('ravRoleTitle').textContent=en?'Choose your mode':'Selecciona tu modo';
  document.getElementById('ravRoleIntro').textContent=en?'Choose how to use RAV Praise Team.':'Elige cómo deseas usar RAV Praise Team.';
- const values=en?[['Control','Add, edit and delete songs; create and organize playlists; control songs and sections live. Maximum 2 active Control users.'],['Musician','Follow the songs and sections selected by the Leader. No editing.'],['Audiovisual','Browse the complete song library, lyrics, chords and setlists. Read-only.']]:[['Control','Agregar, editar y eliminar cantos; crear y organizar playlists; controlar cantos y secciones en vivo. Máximo 2 usuarios Control activos.'],['Músico','Seguir los cantos y secciones seleccionados por el Líder. Sin permisos de edición.'],['Audiovisual','Consultar toda la biblioteca, letras, acordes y setlists. Solo lectura.']];
+ const values=en?[['Control','Add, edit and delete songs; create and organize playlists; control songs and sections live. Maximum 4 active Control users.'],['Musician','Follow the songs and sections selected by the Leader. No editing.'],['Audiovisual','Browse the complete song library, lyrics, chords and setlists. Read-only.']]:[['Control','Agregar, editar y eliminar cantos; crear y organizar playlists; controlar cantos y secciones en vivo. Máximo 4 usuarios Control activos.'],['Músico','Seguir los cantos y secciones seleccionados por el Líder. Sin permisos de edición.'],['Audiovisual','Consultar toda la biblioteca, letras, acordes y setlists. Solo lectura.']];
  document.querySelectorAll('[data-rav-role]').forEach((b,i)=>{b.innerHTML=values[i][0]+'<small>'+values[i][1]+'</small>'});
  document.getElementById('ravRoleSignout').textContent=en?'Sign out':'Cerrar sesión';document.querySelectorAll('[data-rav-role-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ravRoleLang===ravPrefs.language)));
 }
@@ -729,7 +729,7 @@ async function ravRolePick(next){
  try{
   if(next==='leader'){
    const ok=await ravRpc('rav_acquire_leader');
-   if(ok!==true)throw Error(ravRoleText('Ya hay dos Líderes activos. Selecciona Monitor o Audiovisual.','Two Leaders are already active. Choose Monitor or Audiovisual.'));
+   if(ok!==true)throw Error(ravRoleText('All four Control slots are occupied. Selecciona Monitor o Audiovisual.','All four Control slots are occupied. Choose Monitor or Audiovisual.'));
   }else await ravReleaseSlot();
   role=next;ravRoleReady=true;monitorOnly=next!=='leader';leaderMode=next==='leader';
   editSongId=null;editPlaylistId=null;tab=next==='monitor'?'stage':'home';
@@ -739,20 +739,10 @@ async function ravRolePick(next){
   ravResetTimers();
   ravHeartbeatTimer=setInterval(async()=>{
    if(!session||role!=='leader'||ravIsAdmin)return;
-   // Never renew after the user's idle deadline, unless active live reading.
-   if(Date.now()-ravLastActivity>=120*60000)return;
+   // Keep the Control lease alive regardless of user interaction.
    try{if(await ravRpc('rav_heartbeat_leader')!==true){role='monitor';leaderMode=false;monitorOnly=true;ravRoleReady=false;ravResetTimers();render();ravRoleDialog(true);document.getElementById('ravRoleMessage').textContent=ravRoleText('Tu lugar de Líder expiró. Selecciona un modo.','Your Leader slot expired. Choose a mode.')}}catch(e){console.warn('Leader heartbeat:',e)}
   },30000);
-  ravIdleTimer=setInterval(async()=>{
-   if(!session||!ravRoleReady)return;
-   ravLastActivity=Math.max(ravLastActivity,ravIdleTimestamp());
-   const limit=120*60000,remaining=limit-(Date.now()-ravLastActivity);
-   
-   if(remaining<=0){ravResetTimers();await ravLogoutSafe();return}
-   const notice=document.getElementById('ravTimeoutNotice');
-   if(remaining<=300000){notice.style.display='block';notice.textContent=ravRoleText('La sesión se cerrará por inactividad en ','Session will close for inactivity in ')+Math.ceil(remaining/60000)+ravRoleText(' minuto(s).',' minute(s).')}
-   else notice.style.display='none';
-  },15000);
+  // No inactivity logout: only explicit sign-out or server-side lease revocation.
   render();ravApplyLanguage();
  }catch(e){msg.textContent=e.message||String(e)}finally{ravRoleBusy=false}
 }
