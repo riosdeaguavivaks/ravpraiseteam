@@ -729,7 +729,7 @@ async function ravRolePick(next){
  try{
   if(next==='leader'){
    const ok=await ravRpc('rav_acquire_leader');
-   if(ok!==true)throw Error(ravRoleText('All four Control slots are occupied. Selecciona Monitor o Audiovisual.','All four Control slots are occupied. Choose Monitor or Audiovisual.'));
+   if(ok!==true)throw Error('Control access was denied. Your account may not be eligible, or all four Control slots may be occupied.');
   }else await ravReleaseSlot();
   role=next;ravRoleReady=true;monitorOnly=next!=='leader';leaderMode=next==='leader';
   editSongId=null;editPlaylistId=null;tab=next==='monitor'?'stage':'home';
@@ -750,10 +750,23 @@ async function ravLogoutSafe(){ravResetTimers();await ravReleaseSlot();ravRoleRe
 async function ravInitRoles(){
  if(!session)return;
  ravRoleReady=false;ravIsAdmin=false;ravCanManageUsers=false;role='monitor';monitorOnly=true;leaderMode=false;
- ravResetTimers();document.getElementById('ravSetup').classList.remove('open');ravModeUi();ravRoleDialog(true);
- try{ravIsAdmin=(await ravRpc('rav_is_primary_admin'))===true;ravCanManageUsers=(await ravRpc('rav_can_manage_users'))===true}catch(e){console.warn('Admin verification:',e)}
- document.getElementById('ravRoleMessage').textContent='';
- render();
+ ravResetTimers();document.getElementById('ravSetup').classList.remove('open');
+ ravRoleDialog(false);
+ try{
+  // This is the authoritative administrator permission installed in Supabase.
+  ravIsAdmin=(await ravRpc('rav_is_app_admin'))===true;
+  if(ravIsAdmin){
+   ravCanManageUsers=true;ravRoleReady=true;tab='ravAdmin';
+   ravRoleDialog(false);render();
+   return;
+  }
+  ravCanManageUsers=(await ravRpc('rav_can_manage_users'))===true;
+ }catch(e){
+  console.warn('Role verification:',e);
+  document.getElementById('ravRoleMessage').textContent='Unable to verify permissions. Sign out and try again.';
+  ravModeUi();ravRoleDialog(true);return;
+ }
+ ravModeUi();ravRoleDialog(true);render();
 }
 document.querySelectorAll('[data-rav-role]').forEach(b=>b.addEventListener('click',()=>ravRolePick(b.dataset.ravRole)));document.querySelectorAll('[data-rav-role-lang]').forEach(b=>b.addEventListener('click',()=>{ravPrefs.language='en';localStorage.setItem(ravPrefsKey,JSON.stringify(ravPrefs));ravModeUi();ravApplyLanguage()}));
 document.getElementById('ravRoleSignout').onclick=ravLogoutSafe;
@@ -776,7 +789,7 @@ bindPage=function(){ravModesOldBindPage();if(role==='audiovisual'){
  }};
 function ravBindAvViews(){document.querySelectorAll('[data-av-view]').forEach(b=>b.onclick=()=>openRavSongPreview(b.dataset.avView))}
 const ravModesOldRender=render;
-render=function(){if(!session)return;if(!ravRoleReady){role='monitor';monitorOnly=true}if(role==='monitor'&&!ravIsAdmin&&tab!=='chat')tab='stage';if(tab==='ravAdmin'&&ravCanManageUsers){document.getElementById('pageTitle').textContent=ravRoleText('Administración de usuarios','User administration');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.remove('active'));document.getElementById('page').innerHTML=ravAdminPage();ravBindAdminPage()}else ravModesOldRender();ravEnsureAdminNav();const badge=document.getElementById('roleBadge');if(badge)badge.textContent=role==='leader'?ravRoleText('Líder','Leader'):role==='audiovisual'?'Audiovisual':'Monitor';
+render=function(){if(!session)return;if(!ravRoleReady){role='monitor';monitorOnly=true}if(role==='monitor'&&!ravIsAdmin&&tab!=='chat')tab='stage';if(tab==='ravAdmin'&&ravCanManageUsers){document.getElementById('pageTitle').textContent=ravRoleText('Administración de usuarios','User administration');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.remove('active'));document.getElementById('page').innerHTML=ravAdminPage();ravBindAdminPage()}else ravModesOldRender();ravEnsureAdminNav();const badge=document.getElementById('roleBadge');if(badge)badge.textContent=ravIsAdmin?'Administrator':role==='leader'?'Control':role==='audiovisual'?'Audiovisual':'Musician';
  document.querySelectorAll('[data-tab]').forEach(b=>{const t=b.dataset.tab;b.style.display=role==='monitor'&&!ravIsAdmin&&t!=='stage'&&t!=='account'&&t!=='chat'?'none':''});
  const logoutTop=document.getElementById('logoutTop');if(logoutTop)logoutTop.onclick=ravLogoutSafe;
  if(role==='monitor'&&!ravIsAdmin){
