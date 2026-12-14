@@ -1996,4 +1996,45 @@ function attach(id,resultId){const input=document.getElementById(id),result=docu
 const prior=bindPage;bindPage=function(){prior.apply(this,arguments);attach('songSearch','songResults');attach('avSongSearch','avSongResults');};
 attach('songSearch','songResults');attach('avSongSearch','avSongResults');
 })();
-</script></body></html>
+</script><style id="rav-step8-style">
+#ravStep8Panel{position:fixed;inset:0;z-index:99000;background:#07152bea;color:#eaf0f7;display:none;overflow:auto;padding:22px 12px}
+#ravStep8Panel.open{display:block}#ravStep8Panel .rav8-wrap{max-width:920px;margin:auto;background:#13243c;border:1px solid #496c94;border-radius:18px;padding:20px}
+#ravStep8Panel .rav8-item{padding:12px;border:1px solid #45617e;border-radius:10px;margin:8px 0;background:#203650}
+#ravStep8Panel input,#ravStep8Panel select{background:#fff;color:#13243c;border:1px solid #a8c3e1;border-radius:8px;padding:10px;max-width:100%}
+#ravStep8Panel .rav8-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+#ravStep8Panel label{display:block;margin:6px 0}#ravStep8Panel .rav8-status{min-height:1.4em;color:#f9d28d}
+</style>
+<div id="ravStep8Panel" role="dialog" aria-modal="true" aria-label="Team management"><div class="rav8-wrap">
+<div class="row"><h2>Team Management</h2><button class="btn secondary" id="rav8Close" type="button">Close</button></div>
+<p class="muted" style="color:#c4d6ea">Online presence and temporary manager permissions. Role switching is not enabled until secure remote commands are installed.</p>
+<div class="actions"><button class="btn secondary" id="rav8Refresh" type="button">Refresh users</button></div><h3>Team members</h3><div id="rav8Users">Loading...</div>
+<div id="rav8AdminOnly" class="hidden"><h3>Temporary Managers</h3><div class="rav8-grid"><div><label for="rav8Member">Select member</label><select id="rav8Member" style="width:100%"></select></div><div><label for="rav8Hours">Duration</label><select id="rav8Hours" style="width:100%"><option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="4">4 hours</option><option value="24">24 hours</option></select></div></div>
+<label><input id="rav8View" type="checkbox" checked> View connected users</label><label><input id="rav8Switch" type="checkbox"> Permission to switch roles (backend capability only)</label>
+<button class="btn" id="rav8Grant" type="button">Grant temporary access</button><h3>Current temporary managers</h3><div id="rav8Managers">Loading...</div></div>
+<p id="rav8Status" class="rav8-status" role="status"></p></div></div>
+<script id="rav-step8-integration">
+(()=>{
+'use strict';
+let isAdmin=false,canView=false,canSwitch=false,users=[],opened=false,loading=false;
+const E=id=>document.getElementById(id);
+const escapeText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function rpc(name,args={}){return request('/rest/v1/rpc/'+name,'POST',args,await token())}
+function status(msg){E('rav8Status').textContent=msg||''}
+async function permissions(){if(!session)return;try{const [a,v,w]=await Promise.all([rpc('rav_is_app_admin'),rpc('rav_can_view_team_presence'),rpc('rav_can_switch_team_roles')]);isAdmin=a===true;canView=v===true;canSwitch=w===true;}catch(e){console.warn('Team permissions:',e);isAdmin=canView=canSwitch=false;}mountButton()}
+function mountButton(){const top=document.querySelector('#app .topright');if(!top)return;let b=E('rav8Open');if(!canView){b?.remove();return}if(!b){b=document.createElement('button');b.id='rav8Open';b.className='btn secondary sm';b.type='button';b.textContent='Team Management';b.onclick=open;top.insertBefore(b,top.firstChild)}}
+async function refresh(){if(!session||!canView||loading)return;loading=true;status('');E('rav8Users').textContent='Loading...';try{users=await rpc('rav_manager_online_users');if(!Array.isArray(users))throw Error('Invalid team list');E('rav8Users').innerHTML=users.map(u=>`<div class="rav8-item"><b>${escapeText(u.display_name)}</b> <span>${u.is_online?'● Online':'○ Offline'}</span><div>${escapeText(u.app_role)}${u.control_number?' #'+Number(u.control_number):''}</div></div>`).join('')||'<p>No members found.</p>';
+if(isAdmin){E('rav8AdminOnly').classList.remove('hidden');const select=E('rav8Member'),old=select.value;select.innerHTML=users.map(u=>`<option value="${escapeText(u.user_id)}">${escapeText(u.display_name)} (${escapeText(u.user_id.slice(0,8))})</option>`).join('');if(users.some(u=>u.user_id===old))select.value=old;await managers();}
+}catch(e){status('Unable to load team: '+e.message)}finally{loading=false}}
+async function managers(){try{const rows=await rpc('rav_admin_list_temporary_managers');E('rav8Managers').innerHTML=(rows||[]).map(m=>`<div class="rav8-item"><b>${escapeText([m.first_name,m.last_name].filter(Boolean).join(' ')||m.email)}</b><div>${m.is_active?'Active':'Expired'} · ${m.can_view?'View ':''}${m.can_switch?'Switch roles ':''} · Until ${escapeText(new Date(m.expires_at).toLocaleString())}</div><button class="btn danger sm" data-rav8-revoke="${escapeText(m.user_id)}">Revoke access</button></div>`).join('')||'<p>No temporary managers.</p>';E('rav8Managers').querySelectorAll('[data-rav8-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('Revoke temporary access?'))return;try{await rpc('rav_admin_revoke_temporary_manager',{p_user_id:b.dataset.rav8Revoke});status('Access revoked.');await managers()}catch(e){status(e.message)}})}catch(e){status('Unable to list managers: '+e.message)}}
+async function open(){await permissions();if(!canView)return;opened=true;E('ravStep8Panel').classList.add('open');await refresh()}
+E('rav8Close').onclick=()=>{opened=false;E('ravStep8Panel').classList.remove('open')};E('rav8Refresh').onclick=refresh;
+E('rav8Grant').onclick=async()=>{const id=E('rav8Member').value;if(!id)return status('Select a member.');const view=E('rav8View').checked,sw=E('rav8Switch').checked;if(!view&&!sw)return status('Select at least one permission.');try{await rpc('rav_admin_grant_temporary_manager',{p_user_id:id,p_hours:Number(E('rav8Hours').value),p_can_view:view,p_can_switch:sw});status('Temporary access granted.');await managers()}catch(e){status('Grant failed: '+e.message)}};
+// The existing login flow is asynchronous. Recheck when session becomes available.
+setInterval(()=>{if(!session){isAdmin=canView=canSwitch=false;mountButton();return}if(!E('rav8Open'))permissions().catch(console.warn)},15000);
+// Heartbeat is a presence signal, not an activity signal; it does not reset inactivity timeout.
+setInterval(async()=>{if(!session||!ravRoleReady||isAdmin)return;try{await rpc('rav_update_presence',{p_role:role==='leader'?'Control':'Musician'})}catch(e){console.warn('Presence:',e.message)}},30000);
+const oldShowApp=showApp;showApp=function(){oldShowApp();setTimeout(()=>permissions().catch(console.warn),1200)};
+const oldLogout=logout;logout=function(){opened=false;E('ravStep8Panel').classList.remove('open');isAdmin=canView=canSwitch=false;mountButton();oldLogout()};
+})();
+</script>
+</body></html>
