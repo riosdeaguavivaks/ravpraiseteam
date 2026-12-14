@@ -1135,7 +1135,7 @@ body:not(.rav-monitor-kiosk) #ravFsNextTitle{display:none!important}
 <script id="rav-monitor-kiosk-20261121">
 (function(){
  const $id=id=>document.getElementById(id);
- const isMonitor=()=>!!session && typeof ravRoleReady!=='undefined' && ravRoleReady && role==='monitor';
+ const isMonitor=()=>!!session && typeof ravRoleReady!=='undefined' && ravRoleReady && role==='monitor' && !ravIsAdmin;
  const originalUpdate=updateRavFullStage;
  updateRavFullStage=function(...args){
    const preview=isMonitor() && ravPreviewSongId!==null;
@@ -2048,6 +2048,40 @@ setInterval(()=>{if(!session){isAdmin=canView=canSwitch=false;mountButton();retu
 setInterval(async()=>{if(!session||!ravRoleReady||isAdmin)return;try{await rpc('rav_update_presence',{p_role:role==='leader'?'Control':'Musician'})}catch(e){console.warn('Presence:',e.message)}},30000);
 const oldShowApp=showApp;showApp=function(){oldShowApp();setTimeout(()=>permissions().catch(console.warn),1200)};
 const oldLogout=logout;logout=function(){opened=false;E('ravStep8Panel').classList.remove('open');isAdmin=canView=canSwitch=false;mountButton();oldLogout()};
+})();
+</script>
+<style id="rav-admin-display-fix-20261214">
+body.rav-administrator-view #ravFullStage{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.rav-administrator-view #app{display:flex!important}
+body.rav-administrator-view #auth{display:none!important}
+</style>
+<script id="rav-admin-display-fix-20261214">
+(function(){
+ 'use strict';
+ const stage=document.getElementById('ravFullStage');
+ function reconcile(){
+  const admin=!!session && typeof ravIsAdmin!=='undefined' && ravIsAdmin===true && typeof ravRoleReady!=='undefined' && ravRoleReady===true;
+  document.body.classList.toggle('rav-administrator-view',admin);
+  if(!admin)return;
+  document.body.classList.remove('rav-monitor-kiosk','rav-musician-landscape','rav-musician-scroll');
+  stage?.classList.remove('open');
+  document.documentElement.classList.remove('rav-reader-black');
+  const app=document.getElementById('app');app?.classList.remove('hidden');
+  const auth=document.getElementById('auth');auth?.classList.add('hidden');
+  if(tab==='ravAdmin'){
+   const title=document.getElementById('pageTitle');
+   if(title)title.textContent='User administration';
+  }
+ }
+ const priorRender=render;
+ render=function(...args){const result=priorRender.apply(this,args);reconcile();return result;};
+ const priorShowApp=showApp;
+ showApp=function(...args){const result=priorShowApp.apply(this,args);reconcile();return result;};
+ const priorLogout=logout;
+ logout=function(...args){document.body.classList.remove('rav-administrator-view');return priorLogout.apply(this,args);};
+ // A legacy kiosk timer runs every 850ms. Reconcile after it without changing musician behavior.
+ setInterval(reconcile,1000);
+ reconcile();
 })();
 </script>
 </body></html>
